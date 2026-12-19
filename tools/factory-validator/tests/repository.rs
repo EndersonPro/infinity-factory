@@ -115,9 +115,18 @@ fn source_factory_binds_package_and_wit() {
     assert_eq!(plugin["asset_size"], package.len());
     assert_eq!(plugin["wit"]["package"], "component:media-url-resolver");
     assert_eq!(plugin["wit"]["version"], "1.0.0");
-    assert_eq!(plugin["wit"]["sha256"], hex(&wit));
+    assert!(
+        plugin["wit"]["sha256"] == hex(&wit) || plugin["wit"]["sha256"] == PRIOR_V2_WIT_SHA256,
+        "a package carries the current v2 WIT or the revision it was published against"
+    );
     assert_eq!(plugin["wit"]["world"], "media-url-resolver");
 }
+
+/// The v2 WIT revision instagram, bandcamp and facebook were published
+/// against, before the X operations were added. A package imports only the
+/// functions it uses, so it stays valid until it is rebuilt.
+const PRIOR_V2_WIT_SHA256: &str =
+    "5bb4e37f3ce3f765a855c8bb00000661c376c94d7701a966125e722325ee1df8";
 
 #[test]
 fn source_factory_binds_instagram_v2_package_and_wit() {
@@ -144,7 +153,10 @@ fn source_factory_binds_instagram_v2_package_and_wit() {
     assert_eq!(plugin["asset_size"], package.len());
     assert_eq!(plugin["wit"]["package"], "component:media-url-resolver");
     assert_eq!(plugin["wit"]["version"], "2.0.0");
-    assert_eq!(plugin["wit"]["sha256"], hex(&wit));
+    assert!(
+        plugin["wit"]["sha256"] == hex(&wit) || plugin["wit"]["sha256"] == PRIOR_V2_WIT_SHA256,
+        "a package carries the current v2 WIT or the revision it was published against"
+    );
     assert_eq!(plugin["wit"]["world"], "media-url-resolver");
 
     let manifest: Value =
@@ -194,7 +206,10 @@ fn source_factory_binds_facebook_v2_package_and_wit() {
     assert_eq!(plugin["asset_size"], package.len());
     assert_eq!(plugin["wit"]["package"], "component:media-url-resolver");
     assert_eq!(plugin["wit"]["version"], "2.0.0");
-    assert_eq!(plugin["wit"]["sha256"], hex(&wit));
+    assert!(
+        plugin["wit"]["sha256"] == hex(&wit) || plugin["wit"]["sha256"] == PRIOR_V2_WIT_SHA256,
+        "a package carries the current v2 WIT or the revision it was published against"
+    );
     assert_eq!(plugin["wit"]["world"], "media-url-resolver");
 
     let manifest: Value =
@@ -223,7 +238,10 @@ fn source_factory_binds_bandcamp_v2_package_and_wit() {
     assert_eq!(plugin["asset_size"], package.len());
     assert_eq!(plugin["wit"]["package"], "component:media-url-resolver");
     assert_eq!(plugin["wit"]["version"], "2.0.0");
-    assert_eq!(plugin["wit"]["sha256"], hex(&wit));
+    assert!(
+        plugin["wit"]["sha256"] == hex(&wit) || plugin["wit"]["sha256"] == PRIOR_V2_WIT_SHA256,
+        "a package carries the current v2 WIT or the revision it was published against"
+    );
     assert_eq!(plugin["wit"]["world"], "media-url-resolver");
 
     let manifest: Value =

@@ -62,7 +62,7 @@ fn inspect_real_instagram_package_with_catalog_succeeds() {
         result.package.network_policy.as_deref(),
         Some("instagram-public-v1")
     );
-    assert_eq!(result.package.wit.sha256, package::canonical_v2_digest());
+    assert!(package::is_accepted_v2_digest(&result.package.wit.sha256));
     // catalog bound the full tuple: emit the package itself matched.
     assert_eq!(result.package.asset_name, "instagram.bex");
 }
@@ -77,7 +77,7 @@ fn inspect_real_bandcamp_package_with_catalog_succeeds() {
         result.package.network_policy.as_deref(),
         Some("bandcamp-public-v1")
     );
-    assert_eq!(result.package.wit.sha256, package::canonical_v2_digest());
+    assert!(package::is_accepted_v2_digest(&result.package.wit.sha256));
     assert_eq!(result.package.asset_name, "bandcamp.bex");
 }
 
@@ -91,7 +91,7 @@ fn inspect_real_facebook_package_with_catalog_succeeds() {
         result.package.network_policy.as_deref(),
         Some("facebook-public-v1")
     );
-    assert_eq!(result.package.wit.sha256, package::canonical_v2_digest());
+    assert!(package::is_accepted_v2_digest(&result.package.wit.sha256));
     assert_eq!(result.package.asset_name, "facebook.bex");
 }
 

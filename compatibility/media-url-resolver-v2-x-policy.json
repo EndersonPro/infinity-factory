@@ -5,18 +5,88 @@
     "package": "component:media-url-resolver",
     "version": "2.0.0",
     "world": "media-url-resolver",
-    "wit_sha256": "20d766bc64ab082e6dc029e5181f6646c10088f09b8e032b0a9a9b2daa4541d5"
+    "wit_sha256": "1c6caef1a0218fc1783fd57ad9048fbe6842c6d5f9adff847e4e0779ca53a085"
   },
-  "operations": ["get"],
-  "allowed_hosts": ["cdn.syndication.twimg.com"],
-  "get_path_families": ["tweet-result"],
-  "get_query_keys": ["id", "token"],
+  "operations": [
+    "get",
+    "x-guest-activate",
+    "x-tweet-result"
+  ],
+  "allowed_hosts": [
+    "cdn.syndication.twimg.com",
+    "api.x.com",
+    "x.com"
+  ],
+  "host_owned_operations": {
+    "x-guest-activate": {
+      "method": "POST",
+      "url": "https://api.x.com/1.1/guest/activate.json",
+      "body": "empty",
+      "guest_supplies": {
+        "bearer": "[A-Za-z0-9%]{1,160}"
+      },
+      "host_sets": [
+        "authorization",
+        "user-agent",
+        "accept",
+        "accept-language",
+        "content-length"
+      ],
+      "result": "status only; the guest token never crosses the boundary",
+      "calls_per_resolve": 1
+    },
+    "x-tweet-result": {
+      "method": "GET",
+      "url": "https://x.com/i/api/graphql/{query_id}/TweetResultByRestId",
+      "query": [
+        "variables",
+        "features",
+        "fieldToggles"
+      ],
+      "guest_supplies": {
+        "bearer": "[A-Za-z0-9%]{1,160}",
+        "query_id": "[A-Za-z0-9_-]{10,40}",
+        "tweet_id": "1-19 digits, no leading zero",
+        "features": "<=64 unique names [A-Za-z0-9_]{1,96} -> bool",
+        "field_toggles": "<=64 unique names [A-Za-z0-9_]{1,96} -> bool"
+      },
+      "host_builds": {
+        "variables": "{tweetId, withCommunity:false, includePromotedContent:false, withVoice:false}"
+      },
+      "host_sets": [
+        "authorization",
+        "x-guest-token",
+        "user-agent",
+        "accept",
+        "accept-language"
+      ],
+      "requires": "a successful x-guest-activate in the same resolve",
+      "calls_per_resolve": 1
+    },
+    "redirects": "rejected",
+    "cookies": "host-owned, ephemeral, never visible to the guest"
+  },
+  "get_path_families": [
+    "tweet-result"
+  ],
+  "get_query_keys": [
+    "id",
+    "token"
+  ],
   "get_headers": [],
-  "media_hosts": ["video.twimg.com"],
-  "thumbnail_hosts": ["pbs.twimg.com"],
+  "media_hosts": [
+    "video.twimg.com"
+  ],
+  "thumbnail_hosts": [
+    "pbs.twimg.com"
+  ],
   "response_headers": [
-    "cache-control", "content-length", "content-type", "etag",
-    "last-modified", "retry-after"
+    "cache-control",
+    "content-length",
+    "content-type",
+    "etag",
+    "last-modified",
+    "retry-after"
   ],
   "limits": {
     "url_bytes": 2048,
@@ -31,18 +101,46 @@
     "variant_entries": 16,
     "candidates": 16,
     "deadline_ms": 10000,
-    "redirects": 3
+    "redirects": 3,
+    "bearer_bytes": 160,
+    "query_id_bytes_min": 10,
+    "query_id_bytes_max": 40,
+    "flags_per_set": 64,
+    "flag_name_bytes": 96,
+    "x_host_calls": 2,
+    "get_calls_fallback": 1
   },
   "same_origin_redirects": true,
   "redacted": [
-    "authorization", "cookie", "set-cookie", "response-body",
-    "guest-token", "bearer-token", "transport-diagnostics"
+    "authorization",
+    "bearer-token",
+    "cookie",
+    "guest-token",
+    "response-body",
+    "set-cookie",
+    "transport-diagnostics",
+    "x-guest-token"
   ],
   "excluded_workflows": [
-    "graphql-api", "guest-tokens", "bearer-tokens", "login",
-    "protected-accounts", "quoted-tweet-recursion", "threads", "spaces",
-    "broadcasts", "image-extraction", "embeds", "private-content", "cookies",
-    "browser-automation", "hls", "dash", "drm", "media-downloading",
-    "redistribution-rights"
-  ]
+    "login",
+    "protected-accounts",
+    "quoted-tweet-recursion",
+    "threads",
+    "spaces",
+    "broadcasts",
+    "image-extraction",
+    "embeds",
+    "private-content",
+    "cookies",
+    "browser-automation",
+    "hls",
+    "dash",
+    "drm",
+    "media-downloading",
+    "redistribution-rights",
+    "arbitrary-graphql-operations",
+    "guest-supplied-hosts-paths-or-headers",
+    "guest-visible-guest-token"
+  ],
+  "get_note": "get (syndication) stays as the fallback: one call per resolve, in addition to the two host-owned X operations."
 }

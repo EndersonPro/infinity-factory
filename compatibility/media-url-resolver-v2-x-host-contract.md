@@ -1,19 +1,36 @@
 # X Syndication Resolver v2 Host Contract
 
-This repository publishes the contract; the **external native host** implements and enforces it. The external host does not yet recognize `x-syndication-v1`, so no plugin is registered in `factory/bex-factory.json` and none is built by `scripts/build-plugins.sh` until it does. This document covers transport admission only — the resolver crate is a later delivery.
+This repository publishes the contract; the **native host** (the Infinity app's `rust/` crate) implements and enforces it. The policy id stays `x-syndication-v1` so already-published plugins keep binding; the grant now covers the guest-token GraphQL path as well, as two host-owned operations, with the syndication GET kept as a fallback.
 
 ## Identity
 
 - Package: `component:media-url-resolver@2.0.0`
 - World/export: `media-url-resolver` / `resolver`
 - Sole import: `https-client`
-- Operation: `get` only (no `post-public-graphql`)
+- Operations: `get` (syndication fallback, one call), `x-guest-activate` (one call), `x-tweet-result` (one call). `post-public-graphql` and `post-tahoe` remain refused for this policy.
 - Policy: `compatibility/media-url-resolver-v2-x-policy.json`
 - Network policy id: `x-syndication-v1`
 
-The WIT bytes and the v2 ABI are unchanged; this contract reuses the existing `media-url-resolver-v2` WIT exactly, and `wit/media-url-resolver-v2/REVISION` is untouched.
+The v2 ABI major is unchanged, but the WIT gained two functions (`x-guest-activate`, `x-tweet-result`) and three records (`flag`, `x-guest-request`, `x-tweet-request`), the same additive step `post-tahoe` took; `wit/media-url-resolver-v2/REVISION` carries the new digest. A component built against the new WIT imports the new functions, so a host that predates them cannot instantiate it.
 
-`post-public-graphql` is excluded from `operations` rather than declared and left unused. X's own GraphQL API is not reachable through it — that operation is pinned to Meta's endpoint and form fields — and a policy claiming an operation the resolver cannot use would be a wider grant than the work needs.
+`post-public-graphql` stays out of `operations`: it is pinned to Meta's endpoint and must not be widened. X gets its own fixed operations instead, following the Instagram `post-public-graphql` / Facebook `post-tahoe` precedent: the host builds the request, the guest supplies bounded values.
+
+## Host-owned X operations
+
+The host owns hosts (`api.x.com`, `x.com`), paths (`/1.1/guest/activate.json`, `/i/api/graphql/{queryId}/TweetResultByRestId`), the method, every header (`Authorization`, `x-guest-token`, `User-Agent`, `Accept`, `Accept-Language`), cookies, redirects (none are followed), time and size caps, the `variables` object (`tweetId` plus three fixed `false` flags), and the guest token, which never leaves the host. Budget per resolve: one activation, one query, one syndication GET.
+
+The guest supplies, each validated by the host and, identically, by the SDK:
+
+| Value | Rule |
+|---|---|
+| `bearer` | `[A-Za-z0-9%]{1,160}` |
+| `query-id` | `[A-Za-z0-9_-]{10,40}` |
+| `tweet-id` | 1-19 digits, no leading zero |
+| `features`, `field-toggles` | at most 64 entries each, unique names `[A-Za-z0-9_]{1,96}`, boolean values only |
+
+Names allow upper case and 96 bytes because X's own `withArticleRichContentState` toggle and its 71-byte `tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled` feature need both. `x-tweet-result` is refused unless `x-guest-activate` succeeded in the same resolve. Responses report only the fixed final URL.
+
+Because every rotating value is guest-supplied, a rotation of the bearer, the query id or the feature set is fixed by publishing a new plugin; a change to the hosts, paths, headers or variables needs a host release.
 
 ## Network authority
 
@@ -33,16 +50,16 @@ Media URLs are validated separately through the constrained v2 safe-HTTPS check 
 
 ## Sensitive state
 
-Cookies, authorization headers, guest tokens, bearer tokens, response bodies, and raw transport diagnostics are never logged or surfaced. The guest never receives or constructs an authenticated credential; the API path that requires one is excluded below.
+Cookies, authorization headers, guest tokens, response bodies, and raw transport diagnostics are never logged or surfaced. The guest never receives the guest token and never sets an `Authorization` header. The bearer is X's public web-client constant, not a credential of the user's.
 
 ## Excluded workflows
 
-The GraphQL API, guest-token minting, bearer constants, login, protected accounts, quoted-tweet recursion, threads, Spaces, broadcasts, image extraction, embeds, private content, cookies, browser automation, HLS, DASH, DRM, media downloading, and any download or redistribution rights are out of scope and rejected without additional host operations.
+Any GraphQL operation other than `TweetResultByRestId`, guest-supplied hosts, paths, headers or cookies, a guest-visible guest token, login, protected accounts, threads, Spaces, broadcasts, image extraction, embeds, private content, browser automation, HLS, DASH, DRM, media downloading, and any download or redistribution rights are out of scope and rejected without additional host operations. A quoted post's video is read from the same response; no second request is made.
 
 ## Service terms
 
-Source provenance and service permission are separate questions. The reference implementation is public-domain licensed, which says nothing about the operator's terms of service, and X's prohibit automated collection. The syndication endpoint is undocumented and may be withdrawn or begin validating the `token` without notice; the resolver derives the real token so the request shape stays valid if that happens. This exposure is recorded here for the integrating product to decide on, and is not resolved by this contract.
+Source provenance and service permission are separate questions. The reference implementation is public-domain licensed, which says nothing about the operator's terms of service, and X's prohibit automated collection. The guest-token API is the path the reference extractor uses by default. The syndication endpoint answered 403 to every anonymous request when this was written, so it is only a fallback now. This exposure is recorded here for the integrating product to decide on, and is not resolved by this contract.
 
 ## Integration boundary
 
-Conformance requires the positive and negative URL vectors in `sdk/bex-media-url-resolver-v2/tests/x_syndication_admission.rs` plus exact component import/export validation. This repository does not provide the native host implementation; registration is gated on external `x-syndication-v1` support.
+Conformance requires the vectors in `sdk/bex-media-url-resolver-v2/tests/x_syndication_admission.rs` and `x_guest_graphql_validation.rs` plus exact component import/export validation. The host's mirrored checks live in the app repository (`rust/tests/x_guest_graphql.rs`). Publish order: ship the host first; a plugin that imports the new operations cannot load on an older host.

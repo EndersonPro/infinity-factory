@@ -9,7 +9,8 @@ wit_bindgen::generate!({
 });
 
 pub use component::media_url_resolver::https_client::{
-    GetRequest, Header, HttpsError, HttpsResponse, PublicGraphqlRequest, TahoeRequest,
+    Flag, GetRequest, Header, HttpsError, HttpsResponse, PublicGraphqlRequest, TahoeRequest,
+    XGuestRequest, XTweetRequest,
 };
 pub use exports::component::media_url_resolver::resolver::{
     Candidate, ContextEntry, Deferred, Guest as ResolverGuest, Header as ResolverHeader,
@@ -21,6 +22,7 @@ mod mock;
 mod resolver;
 pub use mock::{
     ExpectedCall, MockHttpsClient, Observation, PublicGraphqlExpectation, TahoeExpectation,
+    XGuestExpectation, XTweetExpectation,
 };
 pub use resolver::{
     bounds as resolver_bounds, validate_request as validate_resolver_request,
@@ -46,6 +48,12 @@ pub mod bounds {
     pub const FB_DTSG: usize = 256;
     pub const PKG_COHORT: usize = 128;
     pub const CLIENT_REV: usize = 64;
+    pub const X_BEARER: usize = 160;
+    pub const X_QUERY_ID_MIN: usize = 10;
+    pub const X_QUERY_ID_MAX: usize = 40;
+    pub const X_TWEET_ID: usize = 19;
+    pub const X_FLAGS: usize = 64;
+    pub const X_FLAG_NAME: usize = 96;
     pub const RESPONSE_HEADERS: usize = 16;
     pub const RESPONSE_HEADER_NAME: usize = 64;
     pub const RESPONSE_HEADER_VALUE: usize = 4_096;
@@ -360,6 +368,55 @@ fn valid_tahoe_url(value: &str) -> bool {
         && parts[5].is_empty()
         && parsed.query().is_none()
 }
+/// Fixed X guest-activation endpoint. The host owns it; the guest only
+/// recognises it on a response.
+const X_ACTIVATE_URL: &str = "https://api.x.com/1.1/guest/activate.json";
+/// Prefix and suffix of the one GraphQL operation the host will issue.
+const X_GRAPHQL_PREFIX: &str = "https://x.com/i/api/graphql/";
+const X_GRAPHQL_SUFFIX: &str = "/TweetResultByRestId";
+/// `[A-Za-z0-9_-]{10,40}`: the persisted-query id X rotates.
+fn valid_x_query_id(value: &str) -> bool {
+    (bounds::X_QUERY_ID_MIN..=bounds::X_QUERY_ID_MAX).contains(&value.len())
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+/// `[A-Za-z0-9%]{1,160}`: the public web-client bearer, percent-encoded.
+fn valid_x_bearer(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= bounds::X_BEARER
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'%')
+}
+/// 1-19 digits, no leading zero.
+fn valid_x_tweet_id(value: &str) -> bool {
+    valid_syndication_id(value) && value.len() <= bounds::X_TWEET_ID
+}
+/// Flat `name -> bool` set: at most 64 entries, unique names of `[A-Za-z0-9_]{1,96}`.
+/// Upper case is needed: X's own `fieldToggles` key is `withArticleRichContentState`.
+fn valid_x_flags(flags: &[Flag]) -> bool {
+    flags.len() <= bounds::X_FLAGS
+        && flags.iter().enumerate().all(|(index, flag)| {
+            !flag.name.is_empty()
+                && flag.name.len() <= bounds::X_FLAG_NAME
+                && flag
+                    .name
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+                && flags[..index]
+                    .iter()
+                    .all(|earlier| earlier.name != flag.name)
+        })
+}
+/// The GraphQL final URL the host reports: fixed host, fixed operation, a
+/// validated query id, no query string.
+fn valid_x_graphql_final_url(value: &str) -> bool {
+    value
+        .strip_prefix(X_GRAPHQL_PREFIX)
+        .and_then(|rest| rest.strip_suffix(X_GRAPHQL_SUFFIX))
+        .is_some_and(valid_x_query_id)
+}
 fn valid_headers(headers: &[Header], response: bool) -> bool {
     let (count, name, value, combined) = if response {
         (
@@ -477,11 +534,27 @@ pub fn validate_tahoe_request(request: &TahoeRequest) -> Result<(), ResolverErro
     .then_some(())
     .ok_or_else(request_error)
 }
+pub fn validate_x_guest_request(request: &XGuestRequest) -> Result<(), ResolverError> {
+    valid_x_bearer(&request.bearer)
+        .then_some(())
+        .ok_or_else(request_error)
+}
+pub fn validate_x_tweet_request(request: &XTweetRequest) -> Result<(), ResolverError> {
+    (valid_x_bearer(&request.bearer)
+        && valid_x_query_id(&request.query_id)
+        && valid_x_tweet_id(&request.tweet_id)
+        && valid_x_flags(&request.features)
+        && valid_x_flags(&request.field_toggles))
+    .then_some(())
+    .ok_or_else(request_error)
+}
 pub fn validate_https_response(response: &HttpsResponse) -> Result<(), ResolverError> {
     ((100..=599).contains(&response.status)
         && (valid_get_url(&response.final_url)
             || response.final_url == "https://www.instagram.com/api/graphql"
-            || valid_tahoe_url(&response.final_url))
+            || valid_tahoe_url(&response.final_url)
+            || response.final_url == X_ACTIVATE_URL
+            || valid_x_graphql_final_url(&response.final_url))
         && valid_headers(&response.headers, true)
         && response.body.len() <= bounds::RESPONSE_BODY)
         .then_some(())
@@ -594,6 +667,11 @@ pub trait HttpsClient {
         request: PublicGraphqlCall,
     ) -> Result<HttpsResponse, HttpsError>;
     fn post_tahoe(&mut self, request: TahoeCall) -> Result<HttpsResponse, HttpsError>;
+    /// Host-owned X guest activation. The host keeps the guest token; the
+    /// guest only learns the status.
+    fn x_guest_activate(&mut self, request: XGuestRequest) -> Result<HttpsResponse, HttpsError>;
+    /// Host-owned X `TweetResultByRestId` call using the token held by the host.
+    fn x_tweet_result(&mut self, request: XTweetRequest) -> Result<HttpsResponse, HttpsError>;
 }
 pub struct WasmHttpsClient;
 #[cfg(target_arch = "wasm32")]
@@ -623,6 +701,16 @@ impl HttpsClient for WasmHttpsClient {
         validate_tahoe_request(&request.0).map_err(|_| HttpsError::InvalidRequest)?;
         checked_response(component::media_url_resolver::https_client::post_tahoe(
             &request.0,
+        ))
+    }
+    fn x_guest_activate(&mut self, request: XGuestRequest) -> Result<HttpsResponse, HttpsError> {
+        validate_x_guest_request(&request).map_err(|_| HttpsError::InvalidRequest)?;
+        checked_response(component::media_url_resolver::https_client::x_guest_activate(&request))
+    }
+    fn x_tweet_result(&mut self, request: XTweetRequest) -> Result<HttpsResponse, HttpsError> {
+        validate_x_tweet_request(&request).map_err(|_| HttpsError::InvalidRequest)?;
+        checked_response(component::media_url_resolver::https_client::x_tweet_result(
+            &request,
         ))
     }
 }

@@ -94,3 +94,49 @@ pub(crate) fn status(code: u16) -> Result<(), ResolverError> {
         _ => Err(malformed()),
     }
 }
+
+/// A post that is gone: X answered with a tombstone, or with no result at all
+/// (what a deleted or never-existing id returns).
+pub(crate) fn removed() -> ResolverError {
+    error(
+        ResolverErrorKind::Unavailable,
+        false,
+        "this X post was removed or is not visible",
+    )
+}
+
+/// NSFW content that X only shows to a signed-in adult account.
+pub(crate) fn age_restricted() -> ResolverError {
+    error(
+        ResolverErrorKind::PrivateOrUnavailable,
+        false,
+        "this X post is age-restricted and needs a signed-in account",
+    )
+}
+
+/// A post from a protected account.
+pub(crate) fn protected() -> ResolverError {
+    error(
+        ResolverErrorKind::PrivateOrUnavailable,
+        false,
+        "this X post is from a protected account",
+    )
+}
+
+/// X would not hand out an anonymous guest session, or the API said the
+/// request was not authorized for one.
+pub(crate) fn guest_refused() -> ResolverError {
+    error(
+        ResolverErrorKind::UpstreamFailure,
+        false,
+        "X refused anonymous access",
+    )
+}
+
+pub(crate) fn rate_limited() -> ResolverError {
+    error(
+        ResolverErrorKind::RateLimited,
+        true,
+        "public X retrieval was rate limited",
+    )
+}

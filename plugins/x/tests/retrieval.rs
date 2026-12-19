@@ -1,7 +1,58 @@
 use bex_media_url_resolver_v2::{
     ExpectedCall, GetRequest, Header, HttpsError, HttpsResponse, MockHttpsClient, Resolution,
-    ResolverErrorKind, validate_get_request,
+    ResolverErrorKind, XGuestExpectation, XTweetExpectation, validate_get_request,
 };
+use x::graphql::{BEARER, FEATURES, FIELD_TOGGLES, QUERY_ID};
+
+const ACTIVATE_URL: &str = "https://api.x.com/1.1/guest/activate.json";
+
+/// What the GraphQL path does before the syndication fallback is reached:
+/// activation succeeds and the query is rate limited. These tests are about
+/// the fallback, so they start from there.
+fn rate_limited_graphql(id: &str) -> Vec<ExpectedCall> {
+    vec![
+        ExpectedCall::XGuest(XGuestExpectation::new(
+            BEARER,
+            Ok(HttpsResponse {
+                status: 200,
+                final_url: ACTIVATE_URL.into(),
+                headers: vec![],
+                body: Vec::new(),
+            }),
+        )),
+        ExpectedCall::XTweet(XTweetExpectation::new(
+            BEARER,
+            QUERY_ID,
+            id,
+            FEATURES,
+            FIELD_TOGGLES,
+            Ok(HttpsResponse {
+                status: 429,
+                final_url: format!("https://x.com/i/api/graphql/{QUERY_ID}/TweetResultByRestId"),
+                headers: vec![],
+                body: Vec::new(),
+            }),
+        )),
+    ]
+}
+
+/// An older host that does not implement the X operations: activation is
+/// refused outright and the syndication GET is all that is left.
+fn old_host(get: ExpectedCall) -> Vec<ExpectedCall> {
+    vec![
+        ExpectedCall::XGuest(XGuestExpectation::new(
+            BEARER,
+            Err(HttpsError::InvalidRequest),
+        )),
+        get,
+    ]
+}
+
+fn with_fallback(get: ExpectedCall) -> Vec<ExpectedCall> {
+    let mut calls = rate_limited_graphql("1001551623938805763");
+    calls.push(get);
+    calls
+}
 use x::{request_url, resolve_public};
 
 const SINGLE: &[u8] = include_bytes!("fixtures/video_single_ish.json");
@@ -59,13 +110,16 @@ fn emits_a_url_the_transport_admits() {
 }
 
 #[test]
-fn issues_exactly_one_headerless_get() {
-    let mut client = MockHttpsClient::new(vec![ExpectedCall::Get(expected_get(), Ok(ok(SINGLE)))]);
+fn falls_back_to_exactly_one_headerless_get() {
+    let mut client = MockHttpsClient::new(with_fallback(ExpectedCall::Get(
+        expected_get(),
+        Ok(ok(SINGLE)),
+    )));
 
     let response = resolve_public(&mut client, SOURCE).expect("resolves");
 
     client.verify().expect("one GET, exactly as expected");
-    assert_eq!(client.observations().len(), 1);
+    assert_eq!(client.observations().len(), 3);
     assert!(matches!(
         response.resolution,
         Resolution::Candidates(_) | Resolution::Direct(_)
@@ -90,8 +144,10 @@ fn maps_transport_status_onto_typed_outcomes() {
         (429, ResolverErrorKind::RateLimited, true),
         (503, ResolverErrorKind::UpstreamFailure, true),
     ] {
-        let mut client =
-            MockHttpsClient::new(vec![ExpectedCall::Get(expected_get(), Ok(failing(status)))]);
+        let mut client = MockHttpsClient::new(old_host(ExpectedCall::Get(
+            expected_get(),
+            Ok(failing(status)),
+        )));
         let error = resolve_public(&mut client, SOURCE).expect_err("failed");
         assert_eq!(error.kind, kind, "status {status}");
         assert_eq!(error.retryable, retryable, "status {status}");
@@ -113,8 +169,23 @@ fn maps_transport_errors_onto_typed_outcomes() {
         ),
     ] {
         let mut client =
-            MockHttpsClient::new(vec![ExpectedCall::Get(expected_get(), Err(transport))]);
+            MockHttpsClient::new(old_host(ExpectedCall::Get(expected_get(), Err(transport))));
         let error = resolve_public(&mut client, SOURCE).expect_err("failed");
         assert_eq!(error.kind, kind, "{transport:?}");
     }
+}
+
+/// When the query was only rate limited and the fallback fails as well, the
+/// rate limit is the answer worth giving: the fallback endpoint now refuses
+/// most requests outright, which says nothing about the post.
+#[test]
+fn reports_the_rate_limit_when_the_fallback_fails_too() {
+    let mut client = MockHttpsClient::new(with_fallback(ExpectedCall::Get(
+        expected_get(),
+        Ok(failing(403)),
+    )));
+    let error = resolve_public(&mut client, SOURCE).expect_err("failed");
+    assert_eq!(error.kind, ResolverErrorKind::RateLimited);
+    assert!(error.retryable);
+    client.verify().expect("all three calls were made");
 }

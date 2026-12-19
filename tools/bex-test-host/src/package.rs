@@ -17,6 +17,15 @@ const V1_WIT: &[u8] = include_bytes!("../../../wit/media-url-resolver/wit/media-
 const V2_WIT: &[u8] =
     include_bytes!("../../../wit/media-url-resolver-v2/wit/media-url-resolver.wit");
 
+/// Earlier revisions of the v2 WIT that published packages still carry. The
+/// v2 world only ever grew by adding functions (`post-tahoe`, then the X
+/// operations), and a component imports only the functions it uses, so a
+/// package built against an earlier revision is still a valid v2 package.
+/// `5bb4e37f...` is the revision with `post-tahoe` and without the X
+/// operations; instagram, bandcamp and facebook were published against it.
+const V2_WIT_PRIOR_SHA256: &[&str] =
+    &["5bb4e37f3ce3f765a855c8bb00000661c376c94d7701a966125e722325ee1df8"];
+
 pub const COMPRESSED_MAX: usize = 4 * 1024 * 1024;
 const EXPANDED_MAX: usize = 16 * 1024 * 1024;
 const MANIFEST_MAX: usize = 64 * 1024;
@@ -71,6 +80,11 @@ pub fn canonical_v1_digest() -> String {
 
 pub fn canonical_v2_digest() -> String {
     hex(V2_WIT)
+}
+
+/// Whether `digest` is the current v2 WIT or an earlier revision of it.
+pub fn is_accepted_v2_digest(digest: &str) -> bool {
+    digest == canonical_v2_digest() || V2_WIT_PRIOR_SHA256.contains(&digest)
 }
 
 fn valid_id(id: &str) -> bool {
@@ -354,7 +368,9 @@ fn build(
         serde_json::from_slice(&contents.manifest).map_err(|_| HostError::Package)?;
     let identity = policy_for_manifest(&manifest)?;
     let wit_digest = hex(&contents.wit);
-    if wit_digest != identity.wit_digest {
+    let v2_prior =
+        identity.wit_digest == canonical_v2_digest() && is_accepted_v2_digest(&wit_digest);
+    if wit_digest != identity.wit_digest && !v2_prior {
         return Err(HostError::Package);
     }
     let shape = component_shape(&contents.wasm).map_err(|_| HostError::Package)?;

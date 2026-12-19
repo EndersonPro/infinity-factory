@@ -83,6 +83,8 @@ fn abi_v2_policy_identity() {
         "get: func",
         "post-public-graphql: func",
         "post-tahoe: func",
+        "x-guest-activate: func",
+        "x-tweet-result: func",
         "import https-client;",
         "export resolver;",
     ] {
@@ -90,12 +92,12 @@ fn abi_v2_policy_identity() {
     }
     assert!(!v2.contains("method:"));
     assert_eq!(v2.matches("import ").count(), 1);
-    assert_eq!(v2.matches(": func").count(), 4);
+    assert_eq!(v2.matches(": func").count(), 6);
 
     let policy_text = read("compatibility/media-url-resolver-v2-policy.json");
     assert_eq!(
         hex(&policy_text),
-        "4ca0dbfbe0816df619d668a7ce4ba5cc0e718b7b2ed1a143304abfe5896c2e35"
+        "f6d1b264c2016a7318911073dc9a1a7939df4816a1c2183c7aeede26c8566474"
     );
     let policy: Value = serde_json::from_str(&policy_text).expect("policy must be JSON");
     assert_policy(&policy);
