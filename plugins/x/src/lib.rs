@@ -1,13 +1,19 @@
-//! Public X/Twitter post resolver, via the syndication endpoint.
+//! Public X/Twitter post resolver.
 //!
-//! One anonymous GET to `cdn.syndication.twimg.com/tweet-result` returns the
-//! post as JSON, including progressive MP4 renditions on `video.twimg.com`.
-//! No login, no guest token, no bearer constant, no JavaScript, no manifest.
+//! Primary path: yt-dlp's anonymous guest-token GraphQL flow, through two
+//! fixed host-owned operations (`x-guest-activate`, `x-tweet-result`) so the
+//! guest never sets an `Authorization` header, a host, a path or a cookie. The
+//! rotating values (bearer, query id, feature flags) are constants in
+//! [`graphql`]; the host validates every one of them.
 //!
-//! The API path yt-dlp prefers is deliberately not implemented: it needs an
-//! `Authorization` header and a generic POST, neither of which the v2 host
-//! contract expresses, and widening that contract to reach one site would cost
-//! more than the site is worth. See
+//! Fallback: one anonymous GET to `cdn.syndication.twimg.com/tweet-result`,
+//! taken when X rate limits the GraphQL path or the host predates it. X now
+//! answers that endpoint with 403, so it is a safety net, not the main road.
+//! No login, no JavaScript, no manifest.
+//!
+//! The original design avoided the API path because the v2 contract had no
+//! way to express it; the host-owned operations are the Instagram/Facebook
+//! precedent for exactly that. See
 //! `openspec/changes/add-x-syndication-resolver/explore.md`.
 //!
 //! Behaviour is reimplemented from observation of the public endpoint and from
@@ -17,12 +23,14 @@
 //! oracle only.
 
 mod error;
+pub mod graphql;
 mod mapping;
 mod payload;
 mod retrieval;
 mod token;
 pub mod url;
 
+pub use graphql::parse as parse_graphql;
 pub use payload::{Selection, Variant};
 pub use retrieval::{request_url, resolve_public};
 pub use token::syndication_token;

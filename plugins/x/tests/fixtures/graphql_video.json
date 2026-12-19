@@ -1,0 +1,272 @@
+{
+ "data": {
+  "tweetResult": {
+   "result": {
+    "__typename": "Tweet",
+    "core": {
+     "user_results": {
+      "result": {
+       "__typename": "User",
+       "affiliates_highlighted_label": {},
+       "has_graduated_access": true,
+       "has_nft_avatar": false,
+       "id": "VXNlcjozMzkyMjIzNTQz",
+       "is_blue_verified": true,
+       "legacy": {
+        "blocked_by": false,
+        "blocking": false,
+        "can_dm": false,
+        "can_media_tag": false,
+        "created_at": "Tue Jul 28 16:13:41 +0000 2015",
+        "default_profile": false,
+        "default_profile_image": false,
+        "description": "Viven Personitas En Mi Celular//♐️🐉🔥// 🐈‍⬛//Mis Publicaciones Son Sin Destinatario //⏳",
+        "entities": {
+         "description": {}
+        },
+        "fast_followers_count": 0,
+        "favourites_count": 123769,
+        "follow_request_sent": false,
+        "followed_by": false,
+        "followers_count": 15450,
+        "following": false,
+        "friends_count": 7742,
+        "has_custom_timelines": true,
+        "is_translator": false,
+        "listed_count": 9,
+        "location": "1+",
+        "media_count": 12902,
+        "muting": false,
+        "name": "Sand 🇨🇱",
+        "needs_phone_verification": false,
+        "normal_followers_count": 15450,
+        "notifications": false,
+        "pinned_tweet_ids_str": [
+         "2133893565281624239"
+        ],
+        "possibly_sensitive": false,
+        "profile_banner_url": "https://pbs.twimg.com/profile_banners/3392223543/1635786054",
+        "profile_image_url_https": "https://pbs.twimg.com/profile_images/2108028863166955520/VX5eoEAD_normal.jpg",
+        "profile_interstitial_type": "",
+        "protected": false,
+        "screen_name": "SandBrv",
+        "statuses_count": 102852,
+        "time_zone": "",
+        "translator_type": "none",
+        "url": "",
+        "utc_offset": 0,
+        "verified": false,
+        "withheld_description": "",
+        "withheld_scope": ""
+       },
+       "professional": {
+        "category": [],
+        "professional_type": "Creator",
+        "rest_id": "1648495183049228288"
+       },
+       "profile_image_shape": "Circle",
+       "rest_id": "3392223543",
+       "super_follow_eligible": false,
+       "super_followed_by": false,
+       "super_following": false
+      }
+     }
+    },
+    "edit_control": {
+     "edit_tweet_ids": [
+      "2133893565281624239"
+     ],
+     "editable_until_msecs": "1797598446000",
+     "edits_remaining": "5",
+     "is_edit_eligible": true
+    },
+    "is_translatable": false,
+    "legacy": {
+     "bookmark_count": 5757,
+     "bookmarked": false,
+     "conversation_id_str": "2133893565281624239",
+     "created_at": "Fri Dec 18 11:54:06 +0000 2026",
+     "display_text_range": [
+      0,
+      7
+     ],
+     "entities": {
+      "media": [
+       {
+        "additional_media_info": {
+         "monetizable": false
+        },
+        "display_url": "pic.x.com/W4dD9E92GX",
+        "expanded_url": "https://x.com/SandBrv/status/2133893565281624239/video/1",
+        "ext_media_availability": {
+         "status": "Available"
+        },
+        "id_str": "2133893545052311552",
+        "indices": [
+         8,
+         31
+        ],
+        "media_key": "13_2133893545052311552",
+        "media_url_https": "https://pbs.twimg.com/amplify_video_thumb/2133893545052311552/img/oQDVVLZ1LiDWt2FH.jpg",
+        "original_info": {
+         "focus_rects": [],
+         "height": 1024,
+         "width": 576
+        },
+        "sizes": {
+         "large": {
+          "h": 1024,
+          "resize": "fit",
+          "w": 576
+         },
+         "medium": {
+          "h": 1024,
+          "resize": "fit",
+          "w": 576
+         },
+         "small": {
+          "h": 680,
+          "resize": "fit",
+          "w": 383
+         },
+         "thumb": {
+          "h": 150,
+          "resize": "crop",
+          "w": 150
+         }
+        },
+        "type": "video",
+        "url": "https://t.co/W4dD9E92GX",
+        "video_info": {
+         "aspect_ratio": [
+          9,
+          16
+         ],
+         "duration_millis": 54300,
+         "variants": [
+          {
+           "content_type": "application/x-mpegURL",
+           "url": "https://video.twimg.com/amplify_video/2133893545052311552/pl/PmuEcnSBex7c6f3G.m3u8?tag=29"
+          },
+          {
+           "bitrate": 632000,
+           "content_type": "video/mp4",
+           "url": "https://video.twimg.com/amplify_video/2133893545052311552/vid/avc1/320x568/1MumWtzSRProUvus.mp4?tag=29"
+          },
+          {
+           "bitrate": 950000,
+           "content_type": "video/mp4",
+           "url": "https://video.twimg.com/amplify_video/2133893545052311552/vid/avc1/480x852/bGSL5TlqIjkZDhlX.mp4?tag=29"
+          },
+          {
+           "bitrate": 2176000,
+           "content_type": "video/mp4",
+           "url": "https://video.twimg.com/amplify_video/2133893545052311552/vid/avc1/576x1024/UdKOiIGfCV1zogCZ.mp4?tag=29"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "extended_entities": {
+      "media": [
+       {
+        "additional_media_info": {
+         "monetizable": false
+        },
+        "display_url": "pic.x.com/W4dD9E92GX",
+        "expanded_url": "https://x.com/SandBrv/status/2133893565281624239/video/1",
+        "ext_media_availability": {
+         "status": "Available"
+        },
+        "id_str": "2133893545052311552",
+        "indices": [
+         8,
+         31
+        ],
+        "media_key": "13_2133893545052311552",
+        "media_url_https": "https://pbs.twimg.com/amplify_video_thumb/2133893545052311552/img/oQDVVLZ1LiDWt2FH.jpg",
+        "original_info": {
+         "focus_rects": [],
+         "height": 1024,
+         "width": 576
+        },
+        "sizes": {
+         "large": {
+          "h": 1024,
+          "resize": "fit",
+          "w": 576
+         },
+         "medium": {
+          "h": 1024,
+          "resize": "fit",
+          "w": 576
+         },
+         "small": {
+          "h": 680,
+          "resize": "fit",
+          "w": 383
+         },
+         "thumb": {
+          "h": 150,
+          "resize": "crop",
+          "w": 150
+         }
+        },
+        "type": "video",
+        "url": "https://t.co/W4dD9E92GX",
+        "video_info": {
+         "aspect_ratio": [
+          9,
+          16
+         ],
+         "duration_millis": 54300,
+         "variants": [
+          {
+           "content_type": "application/x-mpegURL",
+           "url": "https://video.twimg.com/amplify_video/2133893545052311552/pl/PmuEcnSBex7c6f3G.m3u8?tag=29"
+          },
+          {
+           "bitrate": 632000,
+           "content_type": "video/mp4",
+           "url": "https://video.twimg.com/amplify_video/2133893545052311552/vid/avc1/320x568/1MumWtzSRProUvus.mp4?tag=29"
+          },
+          {
+           "bitrate": 950000,
+           "content_type": "video/mp4",
+           "url": "https://video.twimg.com/amplify_video/2133893545052311552/vid/avc1/480x852/bGSL5TlqIjkZDhlX.mp4?tag=29"
+          },
+          {
+           "bitrate": 2176000,
+           "content_type": "video/mp4",
+           "url": "https://video.twimg.com/amplify_video/2133893545052311552/vid/avc1/576x1024/UdKOiIGfCV1zogCZ.mp4?tag=29"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "favorite_count": 36753,
+     "favorited": false,
+     "full_text": "Épico ! https://t.co/W4dD9E92GX",
+     "id_str": "2133893565281624239",
+     "is_quote_status": false,
+     "lang": "es",
+     "possibly_sensitive": false,
+     "possibly_sensitive_editable": true,
+     "quote_count": 26,
+     "reply_count": 48,
+     "retweet_count": 2077,
+     "retweeted": false,
+     "user_id_str": "3392223543"
+    },
+    "rest_id": "2133893565281624239",
+    "unmention_data": {},
+    "views": {
+     "count": "1176671",
+     "state": "EnabledWithCount"
+    }
+   }
+  }
+ }
+}

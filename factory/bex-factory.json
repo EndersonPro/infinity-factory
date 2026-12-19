@@ -77,15 +77,15 @@
     },
     {
       "asset_name": "x.bex",
-      "asset_sha256": "a1900928731f7fb4ca683b46b8602b6b1b88f4a45f2b598c35f0d5d8597d6e4d",
-      "asset_size": 122378,
+      "asset_sha256": "f97cdac9d2d88e73bc9b58730f7aa0c0f547f47f644e2022679b078c02fb54b2",
+      "asset_size": 134834,
       "id": "media-url-resolver.infinity-factory.x",
       "name": "X Public Post Resolver",
       "type": "media-url-resolver",
-      "version": "1",
+      "version": "2",
       "wit": {
         "package": "component:media-url-resolver",
-        "sha256": "5bb4e37f3ce3f765a855c8bb00000661c376c94d7701a966125e722325ee1df8",
+        "sha256": "1c6caef1a0218fc1783fd57ad9048fbe6842c6d5f9adff847e4e0779ca53a085",
         "version": "2.0.0",
         "world": "media-url-resolver"
       }

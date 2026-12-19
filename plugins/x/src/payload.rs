@@ -9,7 +9,7 @@ const MEDIA_DETAIL_ENTRIES: usize = 4;
 const VARIANT_ENTRIES: usize = 16;
 const CANDIDATES: usize = 16;
 const TITLE_BYTES: usize = 256;
-const AUTHOR_BYTES: usize = 128;
+pub(crate) const AUTHOR_BYTES: usize = 128;
 const LABEL_BYTES: usize = 64;
 
 const MEDIA_HOST: &str = "video.twimg.com";
@@ -41,7 +41,7 @@ pub struct Selection {
 /// `url` dependency, the payload is machine-generated, and the check needs to
 /// be about the authority alone. A `@` anywhere in the authority means the
 /// host is not what it appears to be, so it is refused outright.
-fn on_host(url: &str, host: &str) -> bool {
+pub(crate) fn on_host(url: &str, host: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else {
         return false;
     };
@@ -58,7 +58,7 @@ fn on_host(url: &str, host: &str) -> bool {
 /// which would leave most posts with no title at all when the text is the only
 /// name they have. Runs of whitespace collapse to one space, and the result is
 /// cut on a character boundary.
-fn title_of(value: Option<&str>) -> Option<String> {
+pub(crate) fn title_of(value: Option<&str>) -> Option<String> {
     let collapsed = value?.split_whitespace().collect::<Vec<_>>().join(" ");
     if collapsed.is_empty() {
         return None;
@@ -71,7 +71,7 @@ fn title_of(value: Option<&str>) -> Option<String> {
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
 }
 
-fn bounded(value: Option<&str>, limit: usize) -> Option<String> {
+pub(crate) fn bounded(value: Option<&str>, limit: usize) -> Option<String> {
     let value = value?.trim();
     if value.is_empty() || value.len() > limit || value.chars().any(char::is_control) {
         return None;
@@ -104,7 +104,7 @@ fn quality_label(url: &str) -> Option<String> {
 /// The guest has no manifest parser and the host contract has no notion of
 /// one, so handing back a playlist URL as if it were a stream would be a lie
 /// the app could not act on.
-fn variants_of(media: &Value) -> Vec<Variant> {
+pub(crate) fn variants_of(media: &Value) -> Vec<Variant> {
     let Some(entries) = media
         .pointer("/video_info/variants")
         .and_then(Value::as_array)
@@ -159,26 +159,46 @@ pub fn parse(body: &[u8]) -> Result<Option<Selection>, ResolverError> {
         return Ok(None);
     };
 
-    // The first attachment that carries video, and only that one.
-    //
-    // A post can hold four separate videos. `candidates` means renditions of
-    // one medium so the caller can choose a quality; flattening four videos
-    // into that list would have the app pick "the best" and download an
-    // arbitrary one of them. One capture, one video, and it is the first —
-    // which is the one the link previews and the one the person pasting it
-    // was looking at.
-    let Some((media, variants)) = details
-        .iter()
-        .take(MEDIA_DETAIL_ENTRIES)
-        .map(|media| (media, variants_of(media)))
-        .find(|(_, variants)| !variants.is_empty())
-    else {
+    let Some((media, variants)) = first_video(details.iter().take(MEDIA_DETAIL_ENTRIES)) else {
         return Ok(None);
     };
+    Ok(Some(selection_of(
+        media,
+        variants,
+        title_of(root.get("text").and_then(Value::as_str)),
+        bounded(
+            root.pointer("/user/name").and_then(Value::as_str),
+            AUTHOR_BYTES,
+        ),
+    )))
+}
 
-    // Distinct URLs, capped to the response limit. Labels are unique within
-    // one attachment, so ids need no disambiguation once the selection is
-    // scoped to a single medium.
+/// The first attachment that carries video, and only that one.
+///
+/// A post can hold four separate videos. `candidates` means renditions of one
+/// medium so the caller can choose a quality; flattening four videos into that
+/// list would have the app pick "the best" and download an arbitrary one of
+/// them. One capture, one video, and it is the first — which is the one the
+/// link previews and the one the person pasting it was looking at.
+pub(crate) fn first_video<'a>(
+    details: impl Iterator<Item = &'a Value>,
+) -> Option<(&'a Value, Vec<Variant>)> {
+    details
+        .map(|media| (media, variants_of(media)))
+        .find(|(_, variants)| !variants.is_empty())
+}
+
+/// The selection for one chosen attachment.
+///
+/// Distinct URLs, capped to the response limit. Labels are unique within one
+/// attachment, so ids need no disambiguation once the selection is scoped to a
+/// single medium.
+pub(crate) fn selection_of(
+    media: &Value,
+    variants: Vec<Variant>,
+    title: Option<String>,
+    author: Option<String>,
+) -> Selection {
     let mut distinct: Vec<Variant> = Vec::new();
     for variant in variants {
         if distinct.len() == CANDIDATES
@@ -190,14 +210,10 @@ pub fn parse(body: &[u8]) -> Result<Option<Selection>, ResolverError> {
         }
         distinct.push(variant);
     }
-
-    Ok(Some(Selection {
+    Selection {
         variants: distinct,
-        title: title_of(root.get("text").and_then(Value::as_str)),
-        author: bounded(
-            root.pointer("/user/name").and_then(Value::as_str),
-            AUTHOR_BYTES,
-        ),
+        title,
+        author,
         thumbnail: media
             .get("media_url_https")
             .and_then(Value::as_str)
@@ -206,5 +222,5 @@ pub fn parse(body: &[u8]) -> Result<Option<Selection>, ResolverError> {
         duration_ms: media
             .pointer("/video_info/duration_millis")
             .and_then(Value::as_u64),
-    }))
+    }
 }

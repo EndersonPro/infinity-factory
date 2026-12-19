@@ -10,6 +10,12 @@ interface https-client {
   record tahoe-request {
     url: string, fb-dtsg: string, pkg-cohort: string, client-rev: string
   }
+  record flag { name: string, enabled: bool }
+  record x-guest-request { bearer: string }
+  record x-tweet-request {
+    bearer: string, query-id: string, tweet-id: string,
+    features: list<flag>, field-toggles: list<flag>
+  }
   record https-response {
     status: u16, final-url: string, headers: list<header>, body: list<u8>
   }
@@ -21,6 +27,10 @@ interface https-client {
   post-public-graphql: func(request: public-graphql-request)
     -> result<https-response, https-error>;
   post-tahoe: func(request: tahoe-request)
+    -> result<https-response, https-error>;
+  x-guest-activate: func(request: x-guest-request)
+    -> result<https-response, https-error>;
+  x-tweet-result: func(request: x-tweet-request)
     -> result<https-response, https-error>;
 }
 
